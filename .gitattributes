@@ -1,0 +1,4 @@
+* text=auto
+# mvnw se izvaja v Linuxu, zato mora imeti konce vrstic LF
+mvnw text eol=lf
+*.cmd text eol=crlf
