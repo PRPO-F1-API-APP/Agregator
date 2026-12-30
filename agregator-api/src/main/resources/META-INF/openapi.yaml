@@ -1,0 +1,399 @@
+openapi: 3.1.0
+info:
+  title: Agregator API
+  version: 1.0.0
+  description: >
+    Podatki o Formuli 1: koledar dirk, rezultati, dirkači in ekipe.
+    Časi so v UTC. Podprte so sezone od 2023 naprej.
+  contact:
+    name: PRPO-F1-API-APP
+    url: https://github.com/PRPO-F1-API-APP/Agregator
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Dirke
+    description: Koledar dirk in rezultati
+  - name: Dirkaci
+    description: Dirkači posamezne sezone
+  - name: Ekipe
+    description: Ekipe posamezne sezone
+
+paths:
+  /dirke:
+    get:
+      tags: [Dirke]
+      summary: Vrni koledar dirk
+      description: Vrne dirke izbrane sezone, urejene po krogu. Če dirk ni, je seznam prazen.
+      operationId: vrniDirke
+      parameters:
+        - $ref: '#/components/parameters/Sezona'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Stran koledarja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeznamDirk'
+              example:
+                items:
+                  - id: interlagos-2026
+                    sezona: 2026
+                    krog: 20
+                    naziv: Brazilian Grand Prix
+                    proga: Autódromo José Carlos Pace
+                    drzava: Brazil
+                    datum: '2026-11-08'
+                    zacetek: '2026-11-08T17:00:00Z'
+                    status: KONCANA
+                total: 23
+        '422':
+          $ref: '#/components/responses/NeveljavenVnos'
+
+  /dirke/{dirkaId}:
+    get:
+      tags: [Dirke]
+      summary: Vrni eno dirko
+      description: Vrne podatke o dirki. Polje `zacetek` pove, kdaj se dirka začne.
+      operationId: vrniDirko
+      parameters:
+        - $ref: '#/components/parameters/DirkaId'
+      responses:
+        '200':
+          description: Najdena dirka
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dirka'
+              example:
+                id: interlagos-2026
+                sezona: 2026
+                krog: 20
+                naziv: Brazilian Grand Prix
+                proga: Autódromo José Carlos Pace
+                drzava: Brazil
+                datum: '2026-11-08'
+                zacetek: '2026-11-08T17:00:00Z'
+                status: KONCANA
+        '404':
+          $ref: '#/components/responses/DirkaNeObstaja'
+
+  /dirke/{dirkaId}/rezultat:
+    get:
+      tags: [Dirke]
+      summary: Vrni rezultat dirke
+      description: Vrne vse uvrstitve na dirki, urejene po mestu.
+      operationId: vrniRezultat
+      parameters:
+        - $ref: '#/components/parameters/DirkaId'
+      responses:
+        '200':
+          description: Uvrstitve na dirki
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rezultat'
+              example:
+                items:
+                  - mesto: 1
+                    oznakaMesta: '1'
+                    tocke: 25
+                    dirkac: { id: norris, oznaka: NOR, ime: Lando, priimek: Norris }
+                    ekipa: { id: mclaren, naziv: McLaren }
+                  - mesto: 21
+                    oznakaMesta: R
+                    tocke: 0
+                    dirkac: { id: stroll, oznaka: STR, ime: Lance, priimek: Stroll }
+                    ekipa: { id: aston_martin, naziv: Aston Martin }
+                total: 22
+        '404':
+          description: Dirka ne obstaja ali pa rezultat še ni na voljo; razlog je v polju `detail`
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                dirkaNeObstaja:
+                  $ref: '#/components/examples/DirkaNeObstaja'
+                rezultatNiNaVoljo:
+                  summary: Dirka obstaja, rezultata še ni
+                  value:
+                    type: /problemi/rezultat-ni-na-voljo
+                    title: Rezultat ni na voljo
+                    status: 404
+                    detail: Rezultat dirke interlagos-2026 še ni uvožen.
+                    instance: /api/v1/dirke/interlagos-2026/rezultat
+
+  /dirkaci:
+    get:
+      tags: [Dirkaci]
+      summary: Vrni dirkače sezone
+      description: Vrne vse dirkače izbrane sezone. Na voljo so že pred prvo dirko. Če jih ni, je seznam prazen.
+      operationId: vrniDirkace
+      parameters:
+        - $ref: '#/components/parameters/Sezona'
+      responses:
+        '200':
+          description: Dirkači sezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeznamDirkacev'
+              example:
+                items:
+                  - { id: norris, oznaka: NOR, ime: Lando, priimek: Norris }
+                total: 37
+        '422':
+          $ref: '#/components/responses/NeveljavenVnos'
+
+  /ekipe:
+    get:
+      tags: [Ekipe]
+      summary: Vrni ekipe sezone
+      description: Vrne vse ekipe izbrane sezone. Na voljo so že pred prvo dirko. Če jih ni, je seznam prazen.
+      operationId: vrniEkipe
+      parameters:
+        - $ref: '#/components/parameters/Sezona'
+      responses:
+        '200':
+          description: Ekipe sezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeznamEkip'
+              example:
+                items:
+                  - { id: mclaren, naziv: McLaren }
+                total: 11
+        '422':
+          $ref: '#/components/responses/NeveljavenVnos'
+
+components:
+  parameters:
+    DirkaId:
+      name: dirkaId
+      in: path
+      required: true
+      description: Proga in sezona, npr. `interlagos-2026`. ID, ki ne obstaja, vrne 404.
+      schema:
+        type: string
+      example: interlagos-2026
+    Sezona:
+      name: sezona
+      in: query
+      required: true
+      description: Leto sezone
+      schema:
+        type: integer
+        format: int32
+        minimum: 2023
+      example: 2026
+    Limit:
+      name: limit
+      in: query
+      description: Največje število vrnjenih zapisov
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Offset:
+      name: offset
+      in: query
+      description: Število zapisov, ki jih preskočimo
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+
+  responses:
+    DirkaNeObstaja:
+      description: Dirka ne obstaja
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            dirkaNeObstaja:
+              $ref: '#/components/examples/DirkaNeObstaja'
+    NeveljavenVnos:
+      description: Parameter manjka ali ima nedovoljeno vrednost
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: /problemi/neveljaven-vnos
+            title: Neveljaven vnos
+            status: 422
+            detail: Parameter sezona mora biti vsaj 2023.
+            instance: /api/v1/dirke
+
+  examples:
+    DirkaNeObstaja:
+      summary: Dirke ni v koledarju
+      value:
+        type: /problemi/dirka-ne-obstaja
+        title: Dirka ne obstaja
+        status: 404
+        detail: Dirka monza-2031 ni v koledarju.
+        instance: /api/v1/dirke/monza-2031
+
+  schemas:
+    Dirka:
+      type: object
+      required: [id, sezona, krog, naziv, proga, drzava, datum, status]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9_]+-[0-9]{4}$'
+          description: Proga in sezona
+        sezona:
+          type: integer
+          format: int32
+        krog:
+          type: integer
+          format: int32
+          minimum: 1
+        naziv:
+          type: string
+        proga:
+          type: string
+        drzava:
+          type: string
+        datum:
+          type: string
+          format: date
+          description: Datum dirke v UTC
+        zacetek:
+          type: [string, 'null']
+          format: date-time
+          description: Začetek dirke v UTC; null, če ura še ni znana
+        status:
+          $ref: '#/components/schemas/StatusDirke'
+
+    StatusDirke:
+      type: string
+      enum: [NAPOVEDANA, KONCANA, ODPOVEDANA]
+
+    Dirkac:
+      type: object
+      required: [id, ime, priimek]
+      properties:
+        id:
+          type: string
+        oznaka:
+          type: [string, 'null']
+          pattern: '^[A-Z]{3}$'
+          description: Tričrkovna oznaka, ki jo uporablja Fantasy; null, če je vir nima
+        ime:
+          type: string
+        priimek:
+          type: string
+
+    Ekipa:
+      type: object
+      required: [id, naziv]
+      properties:
+        id:
+          type: string
+        naziv:
+          type: string
+
+    Uvrstitev:
+      type: object
+      required: [mesto, oznakaMesta, tocke, dirkac, ekipa]
+      properties:
+        mesto:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Vrstni red v rezultatu; imajo ga tudi dirkači, ki niso končali dirke
+        oznakaMesta:
+          type: string
+          description: Mesto ali razlog, da ga ni, npr. `R` za odstop in `W` za dirkača, ki ni štartal
+        tocke:
+          type: number
+          minimum: 0
+          description: Osvojene točke; lahko so decimalne
+        dirkac:
+          $ref: '#/components/schemas/Dirkac'
+        ekipa:
+          $ref: '#/components/schemas/Ekipa'
+
+    SeznamDirk:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dirka'
+        total:
+          $ref: '#/components/schemas/Total'
+
+    Rezultat:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uvrstitev'
+        total:
+          $ref: '#/components/schemas/Total'
+
+    SeznamDirkacev:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dirkac'
+        total:
+          $ref: '#/components/schemas/Total'
+
+    SeznamEkip:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ekipa'
+        total:
+          $ref: '#/components/schemas/Total'
+
+    Total:
+      type: integer
+      format: int32
+      minimum: 0
+      description: Število vseh zapisov, ne samo vrnjenih
+
+    Problem:
+      type: object
+      description: Napaka po RFC 9457
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Stalna oznaka vrste napake
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+          description: Razlaga konkretne napake
+        instance:
+          type: string
+          format: uri-reference
+          description: Pot zahteve, pri kateri je prišlo do napake

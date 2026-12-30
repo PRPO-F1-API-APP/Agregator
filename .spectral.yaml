@@ -1,0 +1,20 @@
+# Pravila za preverjanje pogodbe OpenAPI
+extends: ["spectral:oas"]
+
+rules:
+  napake-problem-json:
+    description: Vsaka napaka mora imeti telo application/problem+json (RFC 9457).
+    severity: error
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))]
+    then:
+      field: content.application/problem+json
+      function: truthy
+
+  polja-camel-case:
+    description: Imena polj v JSON so v camelCase.
+    severity: error
+    given: $.components.schemas[*].properties[*]~
+    then:
+      function: casing
+      functionOptions:
+        type: camel
