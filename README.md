@@ -4,7 +4,7 @@ Mikrostoritev s podatki o Formuli 1. Iz zunanjega vira uvozi koledar dirk, dirka
 
 Je del aplikacije [F1](https://github.com/PRPO-F1-API-APP), projekta pri predmetu Postopki razvoja programske opreme (PRPO), UL FRI, 2026/27.
 
-> **Stanje:** repozitorij za zdaj vsebuje samo dokumentacijo.
+> **Stanje:** pripravljena sta pogodba API in ogrodje aplikacije. Klici iz pogodbe še niso izvedeni.
 
 ## Lastništvo
 
@@ -14,11 +14,37 @@ Agregator je lastnik podatkov o dirkah, rezultatih, dirkačih in ekipah. Hrani j
 
 ## Zagon
 
-Navodila bodo dodana skupaj z ogrodjem aplikacije. Potrebna bo Java 25; Maven bo vključen kot Maven Wrapper.
+Potrebuješ Javo 25. Mavna ni treba namestiti, ker je vključen Maven Wrapper.
+
+```shell
+./mvnw compile quarkus:dev
+```
+
+V ukazni vrstici Windows namesto `./mvnw` uporabi `.\mvnw.cmd`.
+
+- API: <http://localhost:8082/api/v1>
+- pogodba: <http://localhost:8082/api/v1/q/openapi>
+- Swagger UI: <http://localhost:8082/api/v1/q/swagger-ui>
 
 ## Testi
 
-Navodila bodo dodana skupaj z ogrodjem aplikacije.
+```shell
+./mvnw verify
+```
+
+Ukaz prevede vse module in požene teste. Isto ob vsakem PR-ju naredi GitHub Actions.
+
+## Zgradba
+
+| Modul | Vsebina |
+| --- | --- |
+| `agregator-services` | domena in pravila, brez baze in HTTP-ja |
+| `agregator-persistance` | dostop do baze |
+| `agregator-api` | pogodba OpenAPI, REST viri in nastavitve |
+
+`agregator-api` in `agregator-persistance` sta odvisna od `agregator-services`, obratno ne. To preverja test `ZgradbaTest`.
+
+Vmesniki REST se ob gradnji ustvarijo iz [pogodbe](agregator-api/src/main/resources/META-INF/openapi.yaml). Spreminjaj pogodbo, ne ustvarjene kode.
 
 ## Dokumentacija
 

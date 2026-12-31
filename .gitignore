@@ -1,0 +1,18 @@
+# Maven
+target/
+
+# Razvojna okolja
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Lokalne nastavitve in gesla
+.env
+
+# Operacijski sistem
+.DS_Store
+Thumbs.db
