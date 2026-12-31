@@ -4,7 +4,7 @@ Mikrostoritev s podatki o Formuli 1. Iz zunanjega vira uvozi koledar dirk, dirka
 
 Je del aplikacije [F1](https://github.com/PRPO-F1-API-APP), projekta pri predmetu Postopki razvoja programske opreme (PRPO), UL FRI, 2026/27.
 
-> **Stanje:** pripravljena sta pogodba API in ogrodje aplikacije. Klici iz pogodbe še niso izvedeni.
+> **Stanje:** delata `GET /dirke` in `GET /dirke/{dirkaId}`, za zdaj z nekaj dirkami iz leta 2026 v pomnilniku. Baza, uvoz in ostali klici iz pogodbe še niso izvedeni.
 
 ## Lastništvo
 
