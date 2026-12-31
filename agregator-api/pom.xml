@@ -52,6 +52,26 @@
 
     <build>
         <plugins>
+            <!-- Generator pri naslovu file:///pot brez presledkov ustvari napačne modele, file:/pot pa dela povsod -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>naslov-modula</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>regex-property</goal>
+                        </goals>
+                        <configuration>
+                            <name>naslov.modula</name>
+                            <value>${project.baseUri}</value>
+                            <regex>^file:/+</regex>
+                            <replacement>file:/</replacement>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Iz pogodbe openapi.yaml ustvari vmesnike in modele v target/generated-sources -->
             <plugin>
                 <groupId>org.openapitools</groupId>
@@ -62,8 +82,8 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <!-- baseUri namesto basedir, ker generator sicer ne dela v mapi s presledkom v imenu -->
-                            <inputSpec>${project.baseUri}src/main/resources/META-INF/openapi.yaml</inputSpec>
+                            <!-- naslov namesto basedir, ker generator sicer ne dela v mapi s presledkom v imenu -->
+                            <inputSpec>${naslov.modula}src/main/resources/META-INF/openapi.yaml</inputSpec>
                             <generatorName>jaxrs-spec</generatorName>
                             <generateSupportingFiles>false</generateSupportingFiles>
                             <apiPackage>si.unilj.fri.prpo.agregator.api</apiPackage>
