@@ -180,7 +180,7 @@ paths:
       description: >
         Samo s sezono uvozi koledar, dirkače in ekipe. S sezono in krogom uvozi
         rezultat ene dirke. Odgovor pride, ko je uvoz končan. Ponovni uvoz
-        podatke posodobi in jih ne podvoji.
+        podatke posodobi in jih ne podvoji. Shranijo se samo uspešni uvozi.
       operationId: ustvariUvoz
       requestBody:
         required: true
@@ -213,7 +213,6 @@ paths:
                 id: 3f2b8c1e-5d47-4a9b-8e60-1c7d9a2f4b35
                 sezona: 2026
                 krog: 20
-                stanje: USPESEN
                 ustvarjen: '2026-12-30T10:00:00Z'
         '400':
           description: Telesa zahteve ni mogoče razčleniti
@@ -228,19 +227,30 @@ paths:
                 detail: Telo zahteve ni veljaven JSON.
                 instance: /api/v1/uvozi
         '409':
-          description: Rezultat dirke še ni objavljen
+          description: Rezultat dirke še ni objavljen ali pa je dirka odpovedana
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-              example:
-                type: /problemi/rezultat-ni-objavljen
-                title: Rezultat še ni objavljen
-                status: 409
-                detail: Rezultat za krog 20 sezone 2026 še ni objavljen.
-                instance: /api/v1/uvozi
+              examples:
+                rezultatNiObjavljen:
+                  summary: Rezultata še ni, poskusi pozneje
+                  value:
+                    type: /problemi/rezultat-ni-objavljen
+                    title: Rezultat še ni objavljen
+                    status: 409
+                    detail: Rezultat za krog 20 sezone 2026 še ni objavljen.
+                    instance: /api/v1/uvozi
+                dirkaOdpovedana:
+                  summary: Dirka je odpovedana, rezultata ne bo
+                  value:
+                    type: /problemi/dirka-odpovedana
+                    title: Dirka je odpovedana
+                    status: 409
+                    detail: Dirka v krogu 20 sezone 2026 je odpovedana, zato rezultata ne bo.
+                    instance: /api/v1/uvozi
         '422':
-          description: Vrednost ni dovoljena ali pa kroga ni v uvoženem koledarju
+          description: Vrednost ali polje ni dovoljeno ali pa kroga ni v uvoženem koledarju
           content:
             application/problem+json:
               schema:
@@ -302,7 +312,6 @@ paths:
                 id: 3f2b8c1e-5d47-4a9b-8e60-1c7d9a2f4b35
                 sezona: 2026
                 krog: null
-                stanje: USPESEN
                 ustvarjen: '2026-12-30T10:00:00Z'
         '404':
           description: Uvoz ne obstaja
@@ -338,7 +347,7 @@ components:
       name: id
       in: path
       required: true
-      description: ID uvoza iz odgovora na POST /uvozi
+      description: ID uvoza iz odgovora na POST /uvozi. ID, ki ne obstaja ali ni UUID, vrne 404.
       schema:
         type: string
         format: uuid
@@ -534,6 +543,8 @@ components:
 
     NovUvoz:
       type: object
+      description: Neznana polja niso dovoljena in vrnejo 422.
+      additionalProperties: false
       required: [sezona]
       properties:
         sezona:
@@ -548,7 +559,7 @@ components:
 
     Uvoz:
       type: object
-      required: [id, sezona, stanje, ustvarjen]
+      required: [id, sezona, ustvarjen]
       properties:
         id:
           type: string
@@ -560,16 +571,10 @@ components:
           type: [integer, 'null']
           format: int32
           description: null pri uvozu cele sezone
-        stanje:
-          $ref: '#/components/schemas/StanjeUvoza'
         ustvarjen:
           type: string
           format: date-time
           description: Čas uvoza v UTC
-
-    StanjeUvoza:
-      type: string
-      enum: [USPESEN, NEUSPESEN]
 
     Total:
       type: integer
